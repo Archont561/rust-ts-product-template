@@ -21,9 +21,13 @@
     "@product/infrastructure-extension": "workspace:*",
     "@product/infrastructure-http": "workspace:*",
     "@product/infrastructure-memory": "workspace:*",
-    "@product/ui": "workspace:*"
+    "@product/ui": "workspace:*",
+    "svelte": "^5.57.3"
   },
   "devDependencies": {
-    "@product/build-utils": "workspace:*"
+    "@product/build-utils": "workspace:*",
+    "@wxt-dev/module-svelte": "^2.0.5",
+    "vite": "^8.3.8",
+    "wxt": "^0.21.5"
   }
 }

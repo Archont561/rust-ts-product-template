@@ -26,5 +26,8 @@
     "@product/infrastructure-http": "workspace:*",
     "@product/infrastructure-memory": "workspace:*",
     "@product/infrastructure-wasm": "workspace:*"
+  },
+  "devDependencies": {
+    "wrangler": "^4.164.0"
   }
 }

@@ -16,5 +16,16 @@
     "build": "bunup",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
+  },
+  "devDependencies": {
+    "@storybook/addon-vitest": "^10.6.7",
+    "@storybook/svelte-vite": "^10.6.7",
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "storybook": "^10.6.7",
+    "svelte": "^5.57.3",
+    "vite": "^8.3.8"
+  },
+  "peerDependencies": {
+    "svelte": "^5.57.3"
   }
 }
