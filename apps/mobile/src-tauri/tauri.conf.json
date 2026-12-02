@@ -3,6 +3,12 @@
   "productName": "Product",
   "version": "0.1.0",
   "identifier": "com.product.mobile",
+  "build": {
+    "beforeDevCommand": "bun run dev:web",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "bun run build:web",
+    "frontendDist": "../dist"
+  },
   "bundle": {
     "active": true,
     "iOS": {

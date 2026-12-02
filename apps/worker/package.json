@@ -7,7 +7,8 @@
     "dev": "wrangler dev --config wrangler.jsonc",
     "deploy": "wrangler deploy --config wrangler.jsonc",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "build": "wrangler deploy --config wrangler.jsonc --dry-run --outdir dist"
   },
   "tasknest": {
     "tasks": {
@@ -17,6 +18,22 @@
           "dev"
         ],
         "persistent": true
+      },
+      "build": {
+        "description": "Bundle the Worker with Wrangler in dry-run mode to verify it compiles (apps/worker).",
+        "marks": [
+          "build"
+        ],
+        "requires": [
+          "bun"
+        ],
+        "depends": [
+          "pkg.contracts.build",
+          "pkg.application.build",
+          "pkg.infra.http.build",
+          "pkg.infra.memory.build",
+          "pkg.infra.wasm.build"
+        ]
       }
     }
   },

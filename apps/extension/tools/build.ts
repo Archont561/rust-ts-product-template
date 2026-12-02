@@ -6,6 +6,19 @@ export const build = tool(
     description: "Build or zip the WXT MV3 browser extension for Chrome, Firefox, or Safari.",
     marks: ["build", "release"],
     requires: ["bun"],
+    // WXT resolves @product/* through the "import" export condition, which points
+    // at dist/. The workspace packages must be compiled before the bundle starts.
+    depends: [
+      "pkg.contracts.build",
+      "pkg.domain.build",
+      "pkg.features.build",
+      "pkg.ui.build",
+      "pkg.application.build",
+      "pkg.build-utils.build",
+      "pkg.infra.http.build",
+      "pkg.infra.extension.build",
+      "pkg.infra.memory.build",
+    ],
     options: [
       {
         name: "browser",
