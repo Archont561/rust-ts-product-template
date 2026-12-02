@@ -8,9 +8,9 @@
     "dev:android": "tauri android dev",
     "dev:ios": "tauri ios dev",
     "build:web": "vite build",
-    "build": "vite build",
     "build:android": "tauri android build",
-    "build:ios": "tauri ios build"
+    "build:ios": "tauri ios build",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@product/application": "workspace:*",
@@ -51,16 +51,6 @@
           "pkg.build-utils.build",
           "pkg.infra.http.build",
           "pkg.infra.tauri.build"
-        ]
-      },
-      "build": {
-        "description": "Bundle the mobile web frontend as the build gate (native iOS/Android builds need a device toolchain).",
-        "marks": [
-          "build",
-          "release"
-        ],
-        "requires": [
-          "bun"
         ]
       },
       "dev:web": {

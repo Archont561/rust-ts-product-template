@@ -140,12 +140,6 @@
     "packages/frontend/features": {
       "name": "@product/features",
       "version": "0.1.0",
-      "devDependencies": {
-        "svelte": "^5.57.3",
-      },
-      "peerDependencies": {
-        "svelte": "^5.57.3",
-      },
     },
     "packages/frontend/ui": {
       "name": "@product/ui",

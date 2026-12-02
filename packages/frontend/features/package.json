@@ -16,11 +16,5 @@
     "build": "bunup",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
-  },
-  "devDependencies": {
-    "svelte": "^5.57.3"
-  },
-  "peerDependencies": {
-    "svelte": "^5.57.3"
   }
 }

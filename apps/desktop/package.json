@@ -7,7 +7,8 @@
     "dev": "tauri dev",
     "dev:web": "vite",
     "build": "tauri build",
-    "build:web": "vite build"
+    "build:web": "vite build",
+    "typecheck": "tsc --noEmit"
   },
   "tasknest": {
     "tasks": {
