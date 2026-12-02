@@ -125,6 +125,51 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
+  frontend:
+    name: Frontend Bundle Builds
+    needs: changes
+    if: ${{ needs.changes.outputs.ts == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Pixi & Bun workspace
+        uses: ./.github/actions/setup
+        with:
+          environment: js
+
+      - name: Bundle the WXT browser extension (chrome-mv3)
+        run: pixi run -e js tools run ext build
+
+      - name: Bundle the Tauri desktop frontend with Vite
+        run: pixi run -e js tools run desktop build:web
+
+      - name: Bundle the Tauri mobile frontend with Vite
+        run: pixi run -e js tools run mobile build:web
+
+      - name: Bundle the Cloudflare Worker in dry-run mode
+        run: pixi run -e js tools run worker build
+
+      - name: Bundle the Storybook UI catalog
+        run: pixi run -e js tools run pkg ui build-storybook
+
+      - name: Upload frontend bundles as build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-bundles
+          path: |
+            apps/extension/.output
+            apps/desktop/dist
+            apps/mobile/dist
+            apps/worker/dist
+            packages/frontend/ui/storybook-static
+          if-no-files-found: error
+          retention-days: 7
+
   rust:
     name: Rust Clippy, Tests & Supply Chain
     needs: changes

@@ -1,7 +1,11 @@
+import UnoCSS from "unocss/vite";
 import { defineConfig } from "wxt";
 
 export default defineConfig({
   modules: ["@wxt-dev/module-svelte"],
+  vite: () => ({
+    plugins: [UnoCSS()],
+  }),
   manifest: ({ browser }) => {
     const permissions = ["storage", "activeTab"];
 

@@ -39,6 +39,13 @@ path = "apps/desktop"
 runner = "bun"
 
 [[discovery.manifests]]
+path = "apps/mobile"
+runner = "bun"
+# `dev` is owned by the typed `--target` wrapper (apps/mobile/tools/dev.ts), which fans out to
+# `dev:android` / `dev:ios`; the raw per-target dev scripts stay out of the task list.
+exclude_scripts = ["dev:android", "dev:ios"]
+
+[[discovery.manifests]]
 path = "apps/docs"
 runner = "bun"
 
