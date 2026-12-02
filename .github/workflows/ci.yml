@@ -93,6 +93,9 @@ jobs:
       - name: Lint top-level documentation prose (Vale)
         run: pixi run tools run quality lint-prose
 
+      - name: Verify the READMEs do not advertise uninstalled libraries
+        run: pixi run tools run quality lint-docs
+
   typescript:
     name: TypeScript Typecheck & Tests
     needs: changes
