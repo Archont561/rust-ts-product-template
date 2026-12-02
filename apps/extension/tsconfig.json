@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "entrypoints",
+    "tests",
+    "app.d.ts",
+    "wxt.config.ts",
+    "uno.config.ts",
+    ".wxt/wxt.d.ts",
+    "package.json"
+  ]
+}
