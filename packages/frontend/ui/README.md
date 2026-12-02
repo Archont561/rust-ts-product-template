@@ -17,5 +17,5 @@ Pure Svelte 5 design system: design tokens, shared UnoCSS preset, headless inter
 ## Dependencies & Testing
 
 - Depends only on Svelte 5, Bits UI / Zag.js, UnoCSS utilities, and pure icon/formatting helpers.
-- Verified with `@storybook/addon-vitest` + Playwright component tests in the browser test lane.
-- `*.stories.svelte` files are excluded from `.codecov.yml`.
+- Verified with `@storybook/addon-vitest`: each story mounts under Vitest + jsdom and fails on a render or runtime error (`tools run pkg ui test:storybook`). Playwright browser tests are not implemented yet.
+- `*.stories.ts` and `*.stories.svelte` files are excluded from `.codecov.yml`.

@@ -119,6 +119,9 @@ jobs:
       - name: Run TypeScript unit tests with LCOV coverage
         run: pixi run -e js tools run testing test-ts --coverage
 
+      - name: Run Storybook story tests (Vitest + jsdom)
+        run: pixi run -e js tools run pkg ui test:storybook
+
       - name: Upload TypeScript coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:

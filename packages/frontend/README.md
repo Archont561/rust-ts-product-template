@@ -18,4 +18,4 @@ Shared **Svelte 5** presentation layer providing the design system, accessible h
 
 - Never import `@tauri-apps/*`, `@wxt-dev/*`, `chrome.*`/`browser.*`, or concrete `packages/infrastructure/*` layers here.
 - All external data and side effects arrive via props, Svelte context holding an Effect runtime, or callbacks.
-- Visual and interaction regression tests run through Storybook (`@storybook/addon-vitest`) and Playwright component specs without requiring a live backend.
+- Every story is mounted and asserted by `@storybook/addon-vitest` under Vitest + jsdom, with no live backend; browser-level Playwright component specs are not implemented yet.

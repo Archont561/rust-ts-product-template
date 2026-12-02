@@ -80,7 +80,8 @@ const ALLOWANCES: readonly Allowance[] = [
   {
     specifier: "playwright",
     reason:
-      "packages/{frontend,testing}/README.md advertise Playwright component tests; no browser test lane exists",
+      "packages/testing/README.md still advertises Playwright fixtures and a browser test lane; " +
+      "the frontend READMEs now state plainly that browser-level specs are not implemented",
   },
   {
     specifier: "vaul-svelte",
