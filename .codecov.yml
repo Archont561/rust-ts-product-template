@@ -48,6 +48,7 @@ ignore:
   - "**/*.gen.ts"
   - "**/tests/**"
   - "**/stories/**"
+  - "**/*.stories.ts"
   - "**/*.stories.svelte"
   - "**/*.feature"
   - "apps/docs/**"
