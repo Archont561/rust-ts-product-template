@@ -26,20 +26,24 @@ function toRegExp(pattern: string): RegExp {
   let out = "";
   let index = 0;
   while (index < pattern.length) {
+    // Read once so the narrowing survives `noUncheckedIndexedAccess`; the loop bound already
+    // guarantees a character, so the guard below is unreachable but required by the compiler.
+    const char = pattern[index];
+    if (char === undefined) break;
     if (pattern.startsWith("**/", index)) {
       out += "(?:.*/)?";
       index += 3;
     } else if (pattern.startsWith("**", index)) {
       out += ".*";
       index += 2;
-    } else if (pattern[index] === "*") {
+    } else if (char === "*") {
       out += "[^/]*";
       index += 1;
-    } else if (pattern[index] === "?") {
+    } else if (char === "?") {
       out += "[^/]";
       index += 1;
     } else {
-      out += pattern[index].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out += char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       index += 1;
     }
   }
