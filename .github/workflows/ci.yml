@@ -125,7 +125,10 @@ jobs:
       - name: Upload TypeScript coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          files: coverage/lcov.info
+          # bunfig.toml sets coverageDir = "coverage/ts", so this is where the LCOV lands.
+          # It was "coverage/lcov.info" — a path nothing ever writes, which fail_ci_if_error:
+          # false swallowed, so the ts flag had never received a report.
+          files: coverage/ts/lcov.info
           flags: ts
           fail_ci_if_error: false
         env:
