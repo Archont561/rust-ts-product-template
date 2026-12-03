@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { type ToolContext, tool } from "@archont561/tasknest";
 
 /**
@@ -58,14 +58,37 @@ const VOCABULARY: readonly VocabularyEntry[] = [
 interface Allowance {
   readonly specifier: string;
   readonly reason: string;
+  /**
+   * Set when the library IS installed somewhere in the workspace, but these packages still
+   * document it without declaring it. Resolution is repo-wide by necessity — a README is prose
+   * and cannot be attributed to a dependency graph — so one declaration anywhere silences every
+   * README. Naming the packages keeps that debt visible, and the list is checked in both
+   * directions: a package that adopts the library or drops the prose makes its entry stale, and
+   * a package that newly documents the library without declaring it is reported as untracked.
+   */
+  readonly packages?: readonly string[];
 }
 
 const ALLOWANCES: readonly Allowance[] = [
   {
     specifier: "effect",
+    packages: [
+      "@product/app-docs",
+      "@product/app-extension",
+      "@product/application",
+      "@product/features",
+      "@product/infrastructure-extension",
+      "@product/infrastructure-http",
+      "@product/infrastructure-memory",
+      "@product/infrastructure-tauri",
+      "@product/infrastructure-wasm",
+      "@product/testing",
+      "@product/ui",
+    ],
     reason:
-      "the documented architecture of packages/{contracts,domain,application,infrastructure/*} " +
-      "(Effect.gen, Context.Tag capability tags, Layer implementations) is not implemented yet",
+      "declared and implemented only in packages/{contracts,domain} (Context.Service capability " +
+      "keys, Effect Schema, Data.TaggedError); these packages still document Effect.gen / Layer " +
+      "architectures they have not written",
   },
   {
     specifier: "bits-ui",
@@ -138,9 +161,9 @@ function walkReadmes(dir: string, root: string, out: string[]): void {
   }
 }
 
-/** Every specifier declared in any workspace manifest. */
-function declaredSpecifiers(root: string): Set<string> {
-  const found = new Set<string>();
+/** Every specifier declared by each workspace manifest, keyed by package name. */
+function declaredByPackage(root: string): Map<string, Set<string>> {
+  const found = new Map<string, Set<string>>();
   const seenDirs = new Set<string>();
   const visit = (dir: string): void => {
     let entries: string[];
@@ -172,15 +195,47 @@ function declaredSpecifiers(root: string): Set<string> {
         continue;
       }
       if (typeof manifest !== "object" || manifest === null) continue;
+      const record = manifest as Record<string, unknown>;
+      const name = typeof record.name === "string" ? record.name : dir;
+      const declared = found.get(name) ?? new Set<string>();
       for (const field of ["dependencies", "devDependencies", "peerDependencies"]) {
-        const deps = (manifest as Record<string, unknown>)[field];
-        if (typeof deps !== "object" || deps === null) continue;
-        for (const name of Object.keys(deps as Record<string, unknown>)) found.add(name);
+        const block = record[field];
+        if (typeof block !== "object" || block === null) continue;
+        for (const dep of Object.keys(block as Record<string, unknown>)) declared.add(dep);
       }
+      found.set(name, declared);
     }
   };
   visit(root);
   return found;
+}
+
+/**
+ * The workspace package a README belongs to: the nearest enclosing manifest, walking up.
+ *
+ * The repository root manifest is deliberately not an owner. It is the workspace definition
+ * rather than a package, and the READMEs that resolve to it (`packages/frontend/`,
+ * `rust/adapters/wasm/`) describe a layer rather than a dependency graph, so they are checked
+ * against the workspace as a whole instead.
+ */
+function owningPackage(file: string, root: string): string | undefined {
+  let dir = join(root, dirname(file));
+  for (;;) {
+    if (dir === root) return undefined;
+    let manifest: unknown;
+    try {
+      manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    } catch {
+      manifest = undefined;
+    }
+    if (typeof manifest === "object" && manifest !== null) {
+      const name = (manifest as Record<string, unknown>).name;
+      if (typeof name === "string") return name;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
+  }
 }
 
 /**
@@ -221,13 +276,20 @@ export const lintDocs = tool(
     walkReadmes(root, root, readmes);
     readmes.sort();
 
-    const declared = declaredSpecifiers(root);
+    const declaredPackages = declaredByPackage(root);
+    const declared = new Set<string>();
+    for (const deps of declaredPackages.values()) {
+      for (const name of deps) declared.add(name);
+    }
     const locked = lockedSpecifiers(root);
     const resolvable = (specifier: string): boolean =>
       declared.has(specifier) || locked.has(specifier);
 
     const mentions = new Map<string, Mention[]>();
+    /** Mention counts per owning package, for allowances scoped to a package set. */
+    const mentionsByPackage = new Map<string, Map<string, number>>();
     for (const file of readmes) {
+      const owner = owningPackage(file, root);
       const lines = readFileSync(join(root, file), "utf8").split("\n");
       lines.forEach((text, index) => {
         for (const entry of VOCABULARY) {
@@ -236,6 +298,10 @@ export const lintDocs = tool(
             const list = mentions.get(entry.specifier) ?? [];
             list.push({ file, line: index + 1 });
             mentions.set(entry.specifier, list);
+            if (owner === undefined) continue;
+            const perSpecifier = mentionsByPackage.get(owner) ?? new Map<string, number>();
+            perSpecifier.set(entry.specifier, (perSpecifier.get(entry.specifier) ?? 0) + 1);
+            mentionsByPackage.set(owner, perSpecifier);
           }
         }
       });
@@ -247,14 +313,51 @@ export const lintDocs = tool(
     for (const allowance of ALLOWANCES) {
       allowed.add(allowance.specifier);
       const hits = mentions.get(allowance.specifier) ?? [];
-      if (resolvable(allowance.specifier)) {
+      /** Packages whose READMEs name the specifier while their manifest does not declare it. */
+      const owing = [...declaredPackages.entries()]
+        .filter(([name, deps]) => {
+          if (deps.has(allowance.specifier)) return false;
+          return (mentionsByPackage.get(name)?.get(allowance.specifier) ?? 0) > 0;
+        })
+        .map(([name]) => name)
+        .sort();
+
+      if (allowance.packages === undefined) {
+        if (resolvable(allowance.specifier)) {
+          drift.push(
+            `stale allowance: ${allowance.specifier} is now resolvable — delete its entry from ALLOWANCES`,
+          );
+        } else if (hits.length === 0) {
+          drift.push(
+            `stale allowance: no README mentions ${allowance.specifier} any more — delete its entry from ALLOWANCES`,
+          );
+        }
+        continue;
+      }
+
+      if (!resolvable(allowance.specifier)) {
         drift.push(
-          `stale allowance: ${allowance.specifier} is now resolvable — delete its entry from ALLOWANCES`,
+          `stale allowance: ${allowance.specifier} is declared nowhere — drop its \`packages\` list and use the plain entry form`,
         );
-      } else if (hits.length === 0) {
-        drift.push(
-          `stale allowance: no README mentions ${allowance.specifier} any more — delete its entry from ALLOWANCES`,
-        );
+      }
+      for (const name of allowance.packages) {
+        if (declaredPackages.get(name)?.has(allowance.specifier) === true) {
+          drift.push(
+            `stale allowance: ${name} now declares ${allowance.specifier} — remove it from that ALLOWANCES entry`,
+          );
+        } else if (!owing.includes(name)) {
+          drift.push(
+            `stale allowance: no README in ${name} mentions ${allowance.specifier} any more — remove it from that ALLOWANCES entry`,
+          );
+        }
+      }
+      for (const name of owing) {
+        if (!allowance.packages.includes(name)) {
+          drift.push(
+            `${name} documents ${allowance.specifier} without declaring it — adopt it there, ` +
+              "strike the prose, or add the package to that ALLOWANCES entry",
+          );
+        }
       }
     }
 
@@ -282,8 +385,12 @@ export const lintDocs = tool(
       );
       for (const entry of debt) {
         const hits = mentions.get(entry.specifier) ?? [];
+        const outstanding =
+          entry.packages === undefined
+            ? ""
+            : ` — still undeclared in ${entry.packages.length} package(s): ${entry.packages.join(", ")}`;
         process.stdout.write(
-          `  ! ${entry.specifier} — ${hits.length} mention(s): ${entry.reason}\n`,
+          `  ! ${entry.specifier} — ${hits.length} mention(s)${outstanding}: ${entry.reason}\n`,
         );
       }
     }
