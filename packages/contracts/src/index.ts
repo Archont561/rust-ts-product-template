@@ -65,11 +65,6 @@ export interface GreetingService {
   greet(request?: GreetingRequest): Promise<GreetingResponse>;
 }
 
-/** Injectable clock capability for deterministic tests and WASM compatibility. */
-export interface Clock {
-  now(): number;
-}
-
 /** Runtime boundary guard validating an untrusted greeting payload. */
 export function isGreetingResponse(value: unknown): value is GreetingResponse {
   if (typeof value !== "object" || value === null) {
