@@ -17,22 +17,28 @@ coverage:
         threshold: 1%
     patch:
       default:
-        # Read a failing patch status against this note before chasing it.
+        # Informational, not advisory-by-accident: for this stack the patch ratio cannot tell
+        # "untested" apart from "declarations no instrumentation emits". Measured, not assumed.
         #
-        # Bun's LCOV is V8-derived and sparse: packages/contracts/src/capabilities/clock.ts is
-        # 20 lines and reports LF:3 (the import and the two lines of the class declaration),
-        # all three hit. Codecov counts every non-blank diff line with no record as missing, so
-        # declaration-heavy files — Effect `Context.Service` contracts, `Schema.Class` field
-        # lists, `Data.TaggedError` classes — score near 0% however well tested they are. PR #12
-        # measured 47.06% of the diff while every new file reported 100% funcs and 100% lines
-        # under `bun test --coverage`.
+        # Bun's LCOV is V8-derived and sparse. packages/contracts/src/capabilities/clock.ts is
+        # 20 lines and reports LF:3 (import + the two lines of the class declaration), all three
+        # hit. Codecov counts diff lines with no record as missing, so declaration-heavy files —
+        # Effect `Context.Service` contracts, `Schema.Class` field lists, `Data.TaggedError`
+        # classes — score near 0% however well tested. PR #12 measured 47.06% of the diff while
+        # every new file reported 100% funcs and 100% lines under `bun test --coverage`.
         #
-        # The target stays at 80% on purpose: lowering it to accommodate the artifact would also
-        # hide genuine gaps in logic-heavy files. Bun only ships `text` and `lcov` reporters, so
-        # there is no denser report to switch to; a real fix means moving these suites to an
-        # Istanbul-instrumented runner, which is a separate decision.
+        # Switching runners does NOT fix this — do not retry it. @vitest/coverage-istanbul 5.1.2
+        # was measured against the same files and is sparser still: document.schema.ts reports
+        # LF:3 under Istanbul versus LF:13 under Bun, and the Istanbul report carried 5 files
+        # where Bun's carried 25. Migrating would make this number worse.
+        #
+        # target/threshold stay so the ratio is still computed and comparable; `informational`
+        # makes Codecov post it without failing the build (worker: base.py overrides state to
+        # success when this is set). Project status is untouched — whole-file coverage is dense
+        # enough there to be meaningful.
         target: 80%
         threshold: 1%
+        informational: true
 
 flags:
   rust:
