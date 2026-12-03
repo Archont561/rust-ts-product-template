@@ -17,6 +17,20 @@ coverage:
         threshold: 1%
     patch:
       default:
+        # Read a failing patch status against this note before chasing it.
+        #
+        # Bun's LCOV is V8-derived and sparse: packages/contracts/src/capabilities/clock.ts is
+        # 20 lines and reports LF:3 (the import and the two lines of the class declaration),
+        # all three hit. Codecov counts every non-blank diff line with no record as missing, so
+        # declaration-heavy files — Effect `Context.Service` contracts, `Schema.Class` field
+        # lists, `Data.TaggedError` classes — score near 0% however well tested they are. PR #12
+        # measured 47.06% of the diff while every new file reported 100% funcs and 100% lines
+        # under `bun test --coverage`.
+        #
+        # The target stays at 80% on purpose: lowering it to accommodate the artifact would also
+        # hide genuine gaps in logic-heavy files. Bun only ships `text` and `lcov` reporters, so
+        # there is no denser report to switch to; a real fix means moving these suites to an
+        # Istanbul-instrumented runner, which is a separate decision.
         target: 80%
         threshold: 1%
 

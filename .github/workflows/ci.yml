@@ -122,13 +122,23 @@ jobs:
       - name: Run Storybook story tests (Vitest + jsdom)
         run: pixi run -e js tools run pkg ui test:storybook
 
+      # A wrong `files:` path cannot hide here: this fails inside the job rather than relying
+      # on Codecov's availability, which is why fail_ci_if_error stays false below.
+      - name: Verify the LCOV report exists before uploading
+        run: test -s coverage/ts/lcov.info
+
       - name: Upload TypeScript coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           # bunfig.toml sets coverageDir = "coverage/ts", so this is where the LCOV lands.
-          # It was "coverage/lcov.info" — a path nothing ever writes, which fail_ci_if_error:
-          # false swallowed, so the ts flag had never received a report.
+          #
+          # `files` is *additive* to the action's workspace search, not a replacement for it,
+          # so this path was wrong for the repo's whole history (it said coverage/lcov.info,
+          # which nothing writes) and the search found the real file anyway. disable_search
+          # makes the declared path authoritative, so a future path drift fails the step above
+          # instead of being silently masked by a lucky search hit.
           files: coverage/ts/lcov.info
+          disable_search: true
           flags: ts
           fail_ci_if_error: false
         env:
